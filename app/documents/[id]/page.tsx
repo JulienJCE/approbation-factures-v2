@@ -5,6 +5,7 @@ export const dynamic = 'force-dynamic';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter, useParams } from 'next/navigation';
+import { getSessionUser } from '@/lib/session';
 
 interface DocumentDetail {
   id: string;
@@ -25,12 +26,12 @@ export default function DocumentViewerPage() {
   const id = params.id as string;
 
   useEffect(() => {
-    const userStr = sessionStorage.getItem('user');
-    if (!userStr) {
+    const sessionUser = getSessionUser();
+    if (!sessionUser) {
       router.push('/login');
       return;
     }
-    setUser(JSON.parse(userStr));
+    setUser(sessionUser);
 
     fetch(`/api/documents/${id}`)
       .then(r => r.json())
@@ -46,7 +47,7 @@ export default function DocumentViewerPage() {
   const pdfUrl = doc.pdfUrl;
 
   return (
-    <div style={{ padding: '2rem', maxWidth: '900px', margin: '0 auto' }}>
+    <div className="page" style={{ padding: '2rem', maxWidth: '900px', margin: '0 auto' }}>
       <h1>{doc.fileName}</h1>
       <p style={{ color: '#666' }}>
         Statut: <strong>{doc.status}</strong>
@@ -55,11 +56,17 @@ export default function DocumentViewerPage() {
 
       <div style={{ marginTop: '1.5rem' }}>
         {pdfUrl ? (
+          <>
+          <a href={pdfUrl} target="_blank" rel="noopener noreferrer" className="pdf-open">
+            Ouvrir le document
+          </a>
           <iframe
+            className="pdf-frame"
             src={pdfUrl}
             style={{ width: '100%', height: '80vh', border: '1px solid #ddd', borderRadius: '4px' }}
             title={doc.fileName}
           />
+          </>
         ) : (
           <p>Aucun fichier PDF disponible pour ce document.</p>
         )}

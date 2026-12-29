@@ -2,9 +2,17 @@
 
 export const dynamic = 'force-dynamic';
 
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { EXPENSE_CATEGORIES } from '@/lib/constants';
+
+const SAVED_CODE_KEY = 'appro.visaCode';
+
+/** « 1 234,56 » ou « 1234.56 » → 1234.56 ; NaN si ce n'est pas un montant. */
+const parseAmount = (raw: string): number => {
+  const cleaned = raw.replace(/[\s$]/g, '').replace(',', '.');
+  return /^\d+(\.\d{1,2})?$/.test(cleaned) ? parseFloat(cleaned) : NaN;
+};
 
 export default function Volet2Employe() {
   const [visaCode, setVisaCode] = useState('');
@@ -16,6 +24,39 @@ export default function Volet2Employe() {
   const [cardType, setCardType] = useState<'company' | 'personal'>('company');
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState('');
+  const [rememberCode, setRememberCode] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState('');
+  const cameraRef = useRef<HTMLInputElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(SAVED_CODE_KEY);
+      if (saved) {
+        setVisaCode(saved);
+        setRememberCode(true);
+      }
+    } catch {
+      // Stockage local indisponible : l'employé tape son code
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!file || !file.type.startsWith('image/')) {
+      setPreviewUrl('');
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    setPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+
+  const pickFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const picked = e.target.files?.[0];
+    if (picked) setFile(picked);
+    // Permet de reprendre la même photo ou le même fichier ensuite
+    e.target.value = '';
+  };
 
   const resetForm = () => {
     setFile(null);
@@ -76,9 +117,9 @@ export default function Volet2Employe() {
       setMessage('❌ Veuillez sélectionner le reçu (PDF ou photo)');
       return;
     }
-    const amountNum = parseFloat(amount);
+    const amountNum = parseAmount(amount);
     if (!amount || isNaN(amountNum) || amountNum <= 0) {
-      setMessage('❌ Veuillez entrer un montant valide');
+      setMessage('❌ Veuillez entrer un montant valide (ex.: 45,90)');
       return;
     }
     if (!category) {
@@ -104,7 +145,7 @@ export default function Volet2Employe() {
       formData.append('fileName', prepared.name);
       formData.append('visaCode', visaCode.trim().toUpperCase());
       formData.append('approuveurId', '');
-      formData.append('amount', amount);
+      formData.append('amount', String(amountNum));
       formData.append('category', category);
       formData.append('cardType', cardType);
       if (categoryOtherDescription) formData.append('categoryOtherDescription', categoryOtherDescription);
@@ -118,6 +159,12 @@ export default function Volet2Employe() {
       const data = await response.json();
 
       if (response.ok) {
+        try {
+          if (rememberCode) localStorage.setItem(SAVED_CODE_KEY, visaCode.trim().toUpperCase());
+          else localStorage.removeItem(SAVED_CODE_KEY);
+        } catch {
+          // Mémorisation facultative
+        }
         if (data.status === 'approved') {
           setMessage('✅ Dépense soumise et approuvée automatiquement! Tampons VISA + APPROUVÉ appliqués.');
         } else {
@@ -141,7 +188,7 @@ export default function Volet2Employe() {
   const fieldStyle: React.CSSProperties = { marginBottom: '1rem' };
 
   return (
-    <div style={{ padding: '2rem', maxWidth: '600px', margin: '0 auto' }}>
+    <div className="page" style={{ padding: '2rem', maxWidth: '600px', margin: '0 auto' }}>
       <h1>💳 Volet 2 - Dépense Visa</h1>
       <p style={{ color: '#555' }}>Soumettez votre reçu de dépense par carte Visa corporative.</p>
 
@@ -154,33 +201,48 @@ export default function Volet2Employe() {
             onChange={(e) => setVisaCode(e.target.value)}
             placeholder="XX-2026"
             disabled={submitting}
+            autoCapitalize="characters"
+            autoCorrect="off"
+            autoComplete="off"
+            spellCheck={false}
             style={{ ...inputStyle, textTransform: 'uppercase' }}
           />
+          <label style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginTop: '0.6rem', cursor: 'pointer' }}>
+            <input
+              type="checkbox"
+              checked={rememberCode}
+              onChange={(e) => setRememberCode(e.target.checked)}
+              disabled={submitting}
+              style={{ width: '20px', height: '20px' }}
+            />
+            <span>Se souvenir de mon code sur cet appareil</span>
+          </label>
         </div>
 
         <div style={fieldStyle}>
           <label style={labelStyle}>Reçu (PDF ou photo) *</label>
-          <input
-            type="file"
-            accept="image/*,.pdf,application/pdf"
-            onChange={(e) => setFile(e.target.files?.[0] || null)}
-            disabled={submitting}
-            style={{ padding: '0.5rem', maxWidth: '100%' }}
-          />
-          <div style={{ fontSize: '0.8rem', color: '#666', marginTop: '0.25rem' }}>
-            📱 Sur téléphone : vous pouvez prendre le reçu en photo directement.
+          <input ref={cameraRef} type="file" accept="image/*" capture="environment" onChange={pickFile} hidden />
+          <input ref={fileRef} type="file" accept="image/*,.pdf,application/pdf" onChange={pickFile} hidden />
+          <div className="receipt-actions">
+            <button type="button" className="receipt-btn receipt-camera" disabled={submitting} onClick={() => cameraRef.current?.click()}>
+              📷 Prendre une photo
+            </button>
+            <button type="button" className="receipt-btn" disabled={submitting} onClick={() => fileRef.current?.click()}>
+              Choisir un fichier
+            </button>
           </div>
+          {file && <div style={{ marginTop: '0.6rem', wordBreak: 'break-word' }}>Reçu : {file.name}</div>}
+          {previewUrl && <img src={previewUrl} alt="Aperçu du reçu" className="receipt-preview" />}
         </div>
 
         <div style={fieldStyle}>
           <label style={labelStyle}>Montant * ($)</label>
           <input
-            type="number"
-            step="0.01"
-            min="0.01"
+            type="text"
+            inputMode="decimal"
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
-            placeholder="0.00"
+            placeholder="0,00"
             disabled={submitting}
             style={inputStyle}
           />
@@ -259,6 +321,7 @@ export default function Volet2Employe() {
 
         <button
           type="submit"
+          className="submit-btn"
           disabled={submitting}
           style={{
             padding: '0.75rem 1.5rem',
@@ -281,7 +344,7 @@ export default function Volet2Employe() {
       )}
 
       <div style={{ marginTop: '2rem' }}>
-        <Link href="/dashboard">← Retour au Dashboard</Link>
+        <Link href="/">← Retour à l'accueil</Link>
       </div>
     </div>
   );

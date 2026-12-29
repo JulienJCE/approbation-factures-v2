@@ -2,8 +2,9 @@
 
 export const dynamic = 'force-dynamic';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { getSessionUser, saveSessionUser, isInstalledApp } from '@/lib/session';
 import Link from 'next/link';
 import { Suspense } from 'react';
 
@@ -12,7 +13,17 @@ function LoginContent() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [remember, setRemember] = useState(false);
   const router = useRouter();
+
+  useEffect(() => {
+    // Coché d'office dans l'app installée (appareil personnel), jamais dans un
+    // onglet de navigateur (ordinateur possiblement partagé)
+    setRemember(isInstalledApp());
+
+    const existing = getSessionUser();
+    if (existing) router.replace(existing.mustChangePassword ? '/change-password' : '/dashboard');
+  }, [router]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -34,8 +45,7 @@ function LoginContent() {
 
       const user = await response.json();
       
-      // Sauvegarder en sessionStorage
-      sessionStorage.setItem('user', JSON.stringify(user));
+      saveSessionUser(user, remember);
       
       // Si le mot de passe temporaire n'a pas encore été changé, forcer le changement
       if (user.mustChangePassword) {
@@ -124,6 +134,17 @@ function LoginContent() {
               }}
             />
           </div>
+
+          <label style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '1.5rem', cursor: 'pointer' }}>
+            <input
+              type="checkbox"
+              checked={remember}
+              onChange={(e) => setRemember(e.target.checked)}
+              disabled={loading}
+              style={{ width: '20px', height: '20px' }}
+            />
+            <span>Rester connecté 30 jours sur cet appareil</span>
+          </label>
 
           {error && (
             <div style={{

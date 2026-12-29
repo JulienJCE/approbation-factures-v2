@@ -4,6 +4,7 @@ export const dynamic = 'force-dynamic';
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { getSessionUser, saveSessionUser, isRemembered } from '@/lib/session';
 import Link from 'next/link';
 
 export default function ChangePasswordPage() {
@@ -17,12 +18,12 @@ export default function ChangePasswordPage() {
   const router = useRouter();
 
   useEffect(() => {
-    const userStr = sessionStorage.getItem('user');
-    if (!userStr) {
+    const sessionUser = getSessionUser();
+    if (!sessionUser) {
       router.push('/login');
       return;
     }
-    setUser(JSON.parse(userStr));
+    setUser(sessionUser);
   }, [router]);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -56,9 +57,9 @@ export default function ChangePasswordPage() {
 
       if (response.ok) {
         setSuccess('✅ Mot de passe modifié avec succès!');
-        // Mettre à jour le sessionStorage
+        // Mettre à jour la session (en gardant le choix « Rester connecté »)
         const updatedUser = { ...user, mustChangePassword: false };
-        sessionStorage.setItem('user', JSON.stringify(updatedUser));
+        saveSessionUser(updatedUser, isRemembered());
         setTimeout(() => {
           router.push('/dashboard');
         }, 1500);

@@ -5,6 +5,7 @@ export const dynamic = 'force-dynamic';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { getSessionUser } from '@/lib/session';
 
 interface Notification {
   id: string;
@@ -23,12 +24,12 @@ export default function NotificationsPage() {
   const router = useRouter();
 
   useEffect(() => {
-    const userStr = sessionStorage.getItem('user');
-    if (!userStr) {
+    const sessionUser = getSessionUser();
+    if (!sessionUser) {
       router.push('/login');
       return;
     }
-    setUser(JSON.parse(userStr));
+    setUser(sessionUser);
 
     fetch('/api/notifications')
       .then(r => r.json())
@@ -46,7 +47,7 @@ export default function NotificationsPage() {
   if (!user) return <div style={{ padding: '2rem' }}>Chargement...</div>;
 
   return (
-    <div style={{ padding: '2rem', maxWidth: '700px', margin: '0 auto' }}>
+    <div className="page" style={{ padding: '2rem', maxWidth: '700px', margin: '0 auto' }}>
       <h1>Mes notifications</h1>
       <p style={{ color: '#666' }}>Confirmations d'approbation et de rejet</p>
 

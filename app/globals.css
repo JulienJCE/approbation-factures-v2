@@ -55,3 +55,113 @@ html, body {
     flex-wrap: wrap;
   }
 }
+
+/* --- Application installée : marges de sécurité (encoche, barre d'accueil) --- */
+body {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+/* --- Accueil --- */
+.home {
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 2rem 1.25rem;
+  text-align: center;
+}
+
+.home-badge { width: 230px; max-width: 100%; height: auto; }
+.home-tagline { color: #5F6060; margin-bottom: 1.75rem; }
+.home-logo { height: 56px; width: auto; margin-top: 2rem; }
+
+.home-btn {
+  display: block;
+  width: 100%;
+  padding: 1rem;
+  margin-bottom: 0.75rem;
+  border-radius: 10px;
+  border: 2px solid #BF5034;
+  font: inherit;
+  font-size: 1.1rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.home-btn small { display: block; margin-top: 0.2rem; font-size: 0.85rem; font-weight: 400; }
+.home-btn-primary { background: #BF5034; color: #fff; }
+.home-btn-secondary { background: #fff; color: #BF5034; }
+
+.install-card {
+  margin-top: 1.5rem;
+  padding: 1.25rem;
+  background: #fff;
+  border: 1px solid #D4D5D5;
+  border-radius: 10px;
+  text-align: left;
+}
+
+.install-card h2 { font-size: 1.05rem; margin-bottom: 0.6rem; }
+.install-card ol { padding-left: 1.25rem; }
+.install-card li { margin-bottom: 0.35rem; }
+.install-card .home-btn { margin-bottom: 0; }
+
+/* --- Choix du reçu --- */
+.receipt-actions { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+
+.receipt-btn {
+  flex: 1 1 150px;
+  min-height: 48px;
+  padding: 0.75rem;
+  border: 2px solid #BF5034;
+  border-radius: 8px;
+  background: #fff;
+  color: #BF5034;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.receipt-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.receipt-camera { display: none; }
+
+.receipt-preview {
+  display: block;
+  max-width: 100%;
+  max-height: 220px;
+  margin-top: 0.75rem;
+  border: 1px solid #D4D5D5;
+  border-radius: 8px;
+}
+
+/* L'appareil photo n'a de sens que sur un écran tactile */
+@media (pointer: coarse) {
+  .receipt-camera { display: block; }
+}
+
+.table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+/* Téléphones : un PDF intégré n'affiche que sa première page sur iPhone et
+   rien sur Android. On offre donc un bouton qui l'ouvre en entier. */
+@media (pointer: coarse) {
+  .pdf-frame { display: none; }
+}
+.pdf-open { display: none; }
+@media (pointer: coarse) {
+  .pdf-open {
+    display: block;
+    padding: 1rem;
+    border-radius: 8px;
+    background: #BF5034;
+    color: #fff;
+    font-weight: 600;
+    text-align: center;
+    text-decoration: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .page { padding: 1.25rem 1rem !important; }
+  .approval-actions { width: 100%; }
+  .approval-actions button { flex: 1; min-height: 48px; }
+  .submit-btn { width: 100%; min-height: 52px; }
+}

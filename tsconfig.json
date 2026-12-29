@@ -33,6 +33,7 @@
   },
   "include": [
     "app",
+    "components",
     "lib",
     ".next/types/**/*.ts"
   ],

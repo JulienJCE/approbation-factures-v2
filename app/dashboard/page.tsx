@@ -5,6 +5,7 @@ export const dynamic = 'force-dynamic';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { getSessionUser, clearSessionUser } from '@/lib/session';
 
 export default function Dashboard() {
   const [user, setUser] = useState<any>(null);
@@ -13,20 +14,19 @@ export default function Dashboard() {
   const router = useRouter();
 
   const handleLogout = () => {
-    sessionStorage.removeItem('user');
+    clearSessionUser();
     router.push('/login');
   };
 
   useEffect(() => {
     // Vérifier le user de test
-    const userStr = sessionStorage.getItem('user');
-    if (!userStr) {
+    const sessionUser = getSessionUser();
+    if (!sessionUser) {
       router.push('/login');
       return;
     }
-    
-    const currentUser = JSON.parse(userStr);
-    setUser(currentUser);
+
+    setUser(sessionUser);
 
     // Charger les documents depuis la vraie base de données
     fetch('/api/documents')
@@ -39,7 +39,7 @@ export default function Dashboard() {
   if (!user) return <div>Loading...</div>;
 
   return (
-    <div style={{ padding: '2rem' }}>
+    <div className="page" style={{ padding: '2rem' }}>
       <img
         src="/appro-logo.svg"
         alt="APPRO — Approbation des factures et dépenses"

@@ -5,6 +5,7 @@ export const dynamic = 'force-dynamic';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { getSessionUser } from '@/lib/session';
 
 interface DocumentItem {
   id: string;
@@ -31,16 +32,20 @@ export default function ApprobateurPage() {
   };
 
   useEffect(() => {
-    const userStr = sessionStorage.getItem('user');
-    if (!userStr) {
+    const sessionUser = getSessionUser();
+    if (!sessionUser) {
       router.push('/login');
       return;
     }
-    setUser(JSON.parse(userStr));
+    setUser(sessionUser);
     loadDocuments();
   }, [router]);
 
-  const handleAction = async (id: string, status: 'approved' | 'rejected') => {
+  const handleAction = async (id: string, fileName: string, status: 'approved' | 'rejected') => {
+    // Évite qu'un pouce mal placé approuve un paiement
+    const verb = status === 'approved' ? 'Approuver' : 'Rejeter';
+    if (!window.confirm(`${verb} « ${fileName} » ?`)) return;
+
     setActionMessage('');
     try {
       const response = await fetch(`/api/documents/${id}/approve`, {
@@ -69,7 +74,7 @@ export default function ApprobateurPage() {
   if (!user) return <div style={{ padding: '2rem' }}>Chargement...</div>;
 
   return (
-    <div style={{ padding: '2rem', maxWidth: '800px', margin: '0 auto' }}>
+    <div className="page" style={{ padding: '2rem', maxWidth: '800px', margin: '0 auto' }}>
       <h1>Approbation des factures</h1>
       <p>Connecté comme: {user.name}</p>
 
@@ -112,9 +117,9 @@ export default function ApprobateurPage() {
                   Type: {doc.type} · {new Date(doc.createdAt).toLocaleString('fr-CA')}
                 </p>
               </div>
-              <div style={{ display: 'flex', gap: '0.5rem' }}>
+              <div className="approval-actions" style={{ display: 'flex', gap: '0.5rem' }}>
                 <button
-                  onClick={() => handleAction(doc.id, 'approved')}
+                  onClick={() => handleAction(doc.id, doc.fileName, 'approved')}
                   style={{
                     padding: '0.5rem 1rem',
                     backgroundColor: '#28a745',
@@ -127,7 +132,7 @@ export default function ApprobateurPage() {
                   ✅ Approuver
                 </button>
                 <button
-                  onClick={() => handleAction(doc.id, 'rejected')}
+                  onClick={() => handleAction(doc.id, doc.fileName, 'rejected')}
                   style={{
                     padding: '0.5rem 1rem',
                     backgroundColor: '#dc3545',

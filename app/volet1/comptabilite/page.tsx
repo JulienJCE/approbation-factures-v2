@@ -5,6 +5,7 @@ export const dynamic = 'force-dynamic';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { getSessionUser } from '@/lib/session';
 
 interface Approuveur {
   id: string;
@@ -49,8 +50,7 @@ export default function ComptabilitePage() {
 
     setUploading(true);
     try {
-      const userStr = sessionStorage.getItem('user');
-      const currentUser = userStr ? JSON.parse(userStr) : null;
+      const currentUser = getSessionUser();
 
       const formData = new FormData();
       formData.append('file', file);
@@ -89,7 +89,7 @@ export default function ComptabilitePage() {
   };
 
   return (
-    <div style={{ padding: '2rem', maxWidth: '600px', margin: '0 auto' }}>
+    <div className="page" style={{ padding: '2rem', maxWidth: '600px', margin: '0 auto' }}>
       <h1>Volet 1 - Upload Factures</h1>
 
       <form onSubmit={handleUpload} style={{ marginTop: '2rem' }}>

@@ -5,6 +5,7 @@ export const dynamic = 'force-dynamic';
 import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { getSessionUser } from '@/lib/session';
 
 interface ExpenseDoc {
   id: string;
@@ -45,12 +46,12 @@ export default function ChristineExpenses() {
   const router = useRouter();
 
   useEffect(() => {
-    const userStr = sessionStorage.getItem('user');
-    if (!userStr) {
+    const sessionUser = getSessionUser();
+    if (!sessionUser) {
       router.push('/login');
       return;
     }
-    setUser(JSON.parse(userStr));
+    setUser(sessionUser);
 
     fetch('/api/documents?volet=2')
       .then((r) => r.json())
@@ -127,7 +128,7 @@ export default function ChristineExpenses() {
   if (!user) return <div>Loading...</div>;
 
   return (
-    <div style={{ padding: '2rem', maxWidth: '1200px', margin: '0 auto' }}>
+    <div className="page" style={{ padding: '2rem', maxWidth: '1200px', margin: '0 auto' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #ccc', paddingBottom: '1rem', marginBottom: '1.5rem' }}>
         <div>
           <h1 style={{ margin: 0 }}>💳 Dépenses Visa — Comptabilité</h1>
@@ -187,6 +188,7 @@ export default function ChristineExpenses() {
           Aucune dépense Visa {docs.length ? 'ne correspond aux filtres' : 'pour le moment'}.
         </p>
       ) : (
+        <div className="table-scroll">
         <table style={{ borderCollapse: 'collapse', width: '100%' }}>
           <thead>
             <tr>
@@ -249,6 +251,7 @@ export default function ChristineExpenses() {
             </tr>
           </tfoot>
         </table>
+        </div>
       )}
     </div>
   );
