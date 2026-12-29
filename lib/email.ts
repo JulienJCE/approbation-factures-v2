@@ -7,7 +7,9 @@ import { Resend } from 'resend';
 const FROM_ADDRESS = 'APPRO <no-reply@notifications.conteneursexperts.com>';
 const REPLY_TO = process.env.COMPTA_EMAIL || 'payables@conteneursexperts.com';
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+// Sans clé (déploiement d'essai Vercel), Resend lancerait une erreur dès la
+// compilation. Avec cette valeur factice, l'app compile et chaque envoi est refusé.
+const resend = new Resend(process.env.RESEND_API_KEY || 're_cle_absente');
 
 /**
  * Nom de pièce jointe : le contenu joint est TOUJOURS le PDF tamponné, même
