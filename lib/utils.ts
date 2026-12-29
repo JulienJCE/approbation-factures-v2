@@ -19,7 +19,7 @@ export function isValidEmail(email: string): boolean {
 }
 
 export function isValidVisaCodeFormat(code: string): boolean {
-  const re = /^[A-Z]{2}-\d{4}$/;
+  const re = /^[A-Z]{2}-[A-Z0-9]{8,}$/;
   return re.test(code);
 }
 

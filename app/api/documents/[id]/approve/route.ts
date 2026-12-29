@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { updateDocumentStatus, logEmail, getDocumentById, saveStampedPdfUrl, markApprovedStamp } from '@/lib/db';
+import { canApproveDocument, canViewDocument, requireUser } from '@/lib/auth';
+import { decideDocument, logEmail, getDocumentById, saveStampedPdfUrl, markApprovedStamp } from '@/lib/db';
 import { applyStamp } from '@/lib/pdf-stamp';
 import { sendApprovalEmail, sendVisaApprovedToPayables } from '@/lib/email';
 import { put } from '@vercel/blob';
@@ -11,15 +12,31 @@ export async function POST(
   request: NextRequest,
   { params }: { params: { id: string } }
 ) {
+  const { user, denied } = await requireUser();
+  if (denied) return denied;
   try {
-    const body = await request.json();
-    const { status, approverName } = body;
+    const { status } = await request.json();
+    if (status !== 'approved' && status !== 'rejected') {
+      return NextResponse.json({ error: 'Décision invalide' }, { status: 400 });
+    }
 
-    // Récupérer le document original (avec URL Blob)
     const original = await getDocumentById(params.id);
+    if (!original || !canViewDocument(user, original)) {
+      return NextResponse.json({ error: 'Document introuvable' }, { status: 404 });
+    }
+    if (original.status !== 'pending') {
+      return NextResponse.json({ error: 'Ce document a déjà été traité' }, { status: 409 });
+    }
+    if (!canApproveDocument(user, original)) {
+      return NextResponse.json({ error: 'Seul l’approbateur désigné peut traiter ce document' }, { status: 403 });
+    }
 
-    // Mettre à jour le statut
-    const doc = await updateDocumentStatus(params.id, status, status === 'approved' ? new Date() : undefined);
+    // Le nom du tampon vient de la session, jamais du navigateur
+    const approverName = user.name;
+    const doc = await decideDocument(params.id, original.approuveurId, status);
+    if (!doc) {
+      return NextResponse.json({ error: 'Ce document a déjà été traité' }, { status: 409 });
+    }
 
     let emailSent = false;
     let emailError: string | null = null;
@@ -36,7 +53,7 @@ export async function POST(
         const stampedBytes = await applyStamp(
           pdfBytes,
           'approved',
-          approverName || 'Approbateur',
+          approverName,
           new Date(),
           // Reçu Visa : le tampon VISA est déjà au centre → décaler le rouge
           original.type === 'visa' ? -160 : 0
@@ -77,7 +94,7 @@ export async function POST(
           recipientEmail,
           doc.fileName,
           status,
-          approverName || 'Approbateur',
+          approverName,
           emailPdfUrl || undefined
         );
 
@@ -89,7 +106,7 @@ export async function POST(
           try {
             const payablesResult = await sendVisaApprovedToPayables(
               doc.fileName,
-              approverName || 'Approbateur',
+              approverName,
               stampedUrl,
               original?.submittedByName || 'Employé',
               doc.amount,
@@ -130,7 +147,7 @@ export async function POST(
   } catch (error) {
     console.error('Approve error:', error);
     return NextResponse.json(
-      { error: 'Approval failed', details: String(error) },
+      { error: 'Erreur lors du traitement' },
       { status: 500 }
     );
   }

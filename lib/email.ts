@@ -22,6 +22,11 @@ function asPdfName(name: string): string {
   return name.replace(/\.(jpe?g|png|heic|heif|webp|pdf)$/i, '') + '.pdf';
 }
 
+/** Texte saisi par quelqu'un → sans danger dans le HTML d'un courriel. */
+function esc(value: string): string {
+  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
 export async function sendResetEmail(
   recipientEmail: string,
   userName: string,
@@ -88,7 +93,7 @@ export async function sendApprovalEmail(
         </div>
         <h2 style="color: ${statusColor};">Facture ${statusText}</h2>
         <p>Bonjour,</p>
-        <p>La facture <strong>${asPdfName(documentName)}</strong> a été <strong style="color: ${statusColor};">${statusText.toLowerCase()}</strong> par ${approverName}.</p>
+        <p>La facture <strong>${esc(asPdfName(documentName))}</strong> a été <strong style="color: ${statusColor};">${statusText.toLowerCase()}</strong> par ${approverName}.</p>
         <p><strong>Date:</strong> ${new Date().toLocaleString('fr-CA', { timeZone: 'America/Toronto' })}</p>
         ${isApproved ? '<p>📎 <strong>La facture tamponnée est jointe à ce courriel.</strong></p>' : ''}
         ${pdfUrl ? `<p><a href="${pdfUrl}" style="display: inline-block; background: ${statusColor}; color: white; padding: 10px 20px; text-decoration: none; border-radius: 4px; margin-top: 10px;">📄 Voir le document ${isApproved ? 'tamponné' : ''}</a></p>` : ''}
@@ -151,9 +156,9 @@ export async function sendApprovalRequestEmail(
         </div>
         <h2 style="color: #6f42c1;">📋 Nouvelle facture à approuver</h2>
         <p>Bonjour ${approverName},</p>
-        <p>Une nouvelle facture a été soumise pour votre approbation par <strong>${uploadedBy}</strong>.</p>
+        <p>Une nouvelle facture a été soumise pour votre approbation par <strong>${esc(uploadedBy)}</strong>.</p>
         <div style="background: #f8f9fa; padding: 15px; border-radius: 4px; margin: 20px 0;">
-          <p style="margin: 0;"><strong>Document:</strong> ${asPdfName(documentName)}</p>
+          <p style="margin: 0;"><strong>Document:</strong> ${esc(asPdfName(documentName))}</p>
           <p style="margin: 10px 0 0 0;"><strong>Date de soumission:</strong> ${new Date().toLocaleString('fr-CA', { timeZone: 'America/Toronto' })}</p>
         </div>
         <p><a href="https://approbation-factures-v2.vercel.app/approbateur" style="display: inline-block; background: #6f42c1; color: white; padding: 12px 24px; text-decoration: none; border-radius: 4px; margin-top: 10px; font-weight: bold;">✅ Approuver la facture</a></p>
@@ -208,10 +213,10 @@ export async function sendVisaApprovedToPayables(
         <p>Bonjour,</p>
         <p>Une dépense Visa a été approuvée et est prête pour traitement comptable.</p>
         <div style="background: #f8f9fa; padding: 15px; border-radius: 4px; margin: 20px 0;">
-          <p style="margin: 0;"><strong>Employé:</strong> ${employeeName}</p>
-          <p style="margin: 10px 0 0 0;"><strong>Document:</strong> ${asPdfName(documentName)}</p>
+          <p style="margin: 0;"><strong>Employé:</strong> ${esc(employeeName)}</p>
+          <p style="margin: 10px 0 0 0;"><strong>Document:</strong> ${esc(asPdfName(documentName))}</p>
           <p style="margin: 10px 0 0 0;"><strong>Montant:</strong> ${amountStr}</p>
-          <p style="margin: 10px 0 0 0;"><strong>Catégorie:</strong> ${categoryStr}</p>
+          <p style="margin: 10px 0 0 0;"><strong>Catégorie:</strong> ${esc(categoryStr)}</p>
           <p style="margin: 10px 0 0 0;"><strong>Approuvé par:</strong> ${approverName}</p>
           <p style="margin: 10px 0 0 0;"><strong>Moyen de paiement:</strong> <span style="background: ${cardTypeColor}; color: #fff; padding: 3px 8px; border-radius: 3px; font-size: 13px;">${cardTypeStr}</span></p>
           <p style="margin: 10px 0 0 0;"><strong>Date:</strong> ${new Date().toLocaleString('fr-CA', { timeZone: 'America/Toronto' })}</p>
@@ -303,11 +308,11 @@ export async function sendMonthlyExpenseBatch(
       .map(
         (r) => `
         <tr>
-          <td style="padding: 8px; border: 1px solid #ddd;">${r.employeName}</td>
+          <td style="padding: 8px; border: 1px solid #ddd;">${esc(r.employeName)}</td>
           <td style="padding: 8px; border: 1px solid #ddd; white-space: nowrap;">${r.date}</td>
           <td style="padding: 8px; border: 1px solid #ddd; text-align: right;">${fmt(r.amount)}</td>
-          <td style="padding: 8px; border: 1px solid #ddd;">${r.category}${r.category === 'Autre' && r.categoryOtherDescription ? ` (${r.categoryOtherDescription})` : ''}</td>
-          <td style="padding: 8px; border: 1px solid #ddd;">${r.expenseExplanation || '—'}</td>
+          <td style="padding: 8px; border: 1px solid #ddd;">${esc(r.category)}${r.category === 'Autre' && r.categoryOtherDescription ? ` (${esc(r.categoryOtherDescription)})` : ''}</td>
+          <td style="padding: 8px; border: 1px solid #ddd;">${esc(r.expenseExplanation || '—')}</td>
           <td style="padding: 8px; border: 1px solid #ddd; white-space: nowrap;">${cardLabel(r.cardType)}</td>
           <td style="padding: 8px; border: 1px solid #ddd; white-space: nowrap;">${statusLabel(r.status)}</td>
           <td style="padding: 8px; border: 1px solid #ddd;">${r.pdfUrl ? `<a href="${r.pdfUrl}">📄 Reçu</a>` : '—'}</td>

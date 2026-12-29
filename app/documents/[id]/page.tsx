@@ -5,7 +5,7 @@ export const dynamic = 'force-dynamic';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter, useParams } from 'next/navigation';
-import { getSessionUser } from '@/lib/session';
+import { getSessionUser, apiFetch } from '@/lib/session';
 
 interface DocumentDetail {
   id: string;
@@ -33,8 +33,8 @@ export default function DocumentViewerPage() {
     }
     setUser(sessionUser);
 
-    fetch(`/api/documents/${id}`)
-      .then(r => r.json())
+    apiFetch(`/api/documents/${id}`)
+      .then(r => (r.ok ? r.json() : null))
       .then(setDoc)
       .catch(err => console.error('Erreur chargement document:', err))
       .finally(() => setLoading(false));

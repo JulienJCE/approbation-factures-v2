@@ -5,7 +5,7 @@ export const dynamic = 'force-dynamic';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { getSessionUser, clearSessionUser } from '@/lib/session';
+import { getSessionUser, clearSessionUser, apiFetch } from '@/lib/session';
 
 export default function Dashboard() {
   const [user, setUser] = useState<any>(null);
@@ -13,7 +13,8 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const router = useRouter();
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
     clearSessionUser();
     router.push('/login');
   };
@@ -29,14 +30,16 @@ export default function Dashboard() {
     setUser(sessionUser);
 
     // Charger les documents depuis la vraie base de données
-    fetch('/api/documents')
+    apiFetch('/api/documents')
       .then(r => r.json())
-      .then(setDocuments)
+      .then((docs) => setDocuments(Array.isArray(docs) ? docs : []))
       .catch(err => console.error('Erreur chargement documents:', err))
       .finally(() => setLoading(false));
   }, [router]);
 
   if (!user) return <div>Loading...</div>;
+
+  const isAccounting = user.role === 'admin' || user.role === 'comptabilite';
 
   return (
     <div className="page" style={{ padding: '2rem' }}>
@@ -91,6 +94,7 @@ export default function Dashboard() {
       <div style={{ marginBottom: '2rem' }}>
         <h2>Actions</h2>
         <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
+          {isAccounting && (
           <Link 
             href="/volet1/comptabilite"
             style={{
@@ -103,6 +107,7 @@ export default function Dashboard() {
           >
             📤 Upload Factures (Payables)
           </Link>
+          )}
           <Link 
             href="/volet2/employe"
             style={{
@@ -127,6 +132,7 @@ export default function Dashboard() {
           >
             ✅ Approbation
           </Link>
+          {isAccounting && (
           <Link 
             href="/christine/expenses"
             style={{
@@ -139,6 +145,7 @@ export default function Dashboard() {
           >
             💳 Comptabilité Visa
           </Link>
+          )}
           <Link 
             href="/notifications"
             style={{

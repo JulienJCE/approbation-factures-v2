@@ -1,9 +1,12 @@
 export const dynamic = 'force-dynamic';
 
 import { NextResponse } from 'next/server';
+import { requireUser } from '@/lib/auth';
 import postgres from 'postgres';
 
 export async function GET() {
+  const { denied } = await requireUser({ roles: ['admin'] });
+  if (denied) return denied;
   const db = postgres(process.env.DATABASE_URL!);
   try {
     // Forcer un refresh du cache de schéma en tapant sur la table d'abord

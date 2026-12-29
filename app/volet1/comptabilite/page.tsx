@@ -5,7 +5,7 @@ export const dynamic = 'force-dynamic';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { getSessionUser } from '@/lib/session';
+import { apiFetch } from '@/lib/session';
 
 interface Approuveur {
   id: string;
@@ -22,7 +22,7 @@ export default function ComptabilitePage() {
   const router = useRouter();
 
   useEffect(() => {
-    fetch('/api/approuveurs')
+    apiFetch('/api/approuveurs')
       .then(r => r.json())
       .then((data) => {
         setApprouveurs(data);
@@ -50,18 +50,14 @@ export default function ComptabilitePage() {
 
     setUploading(true);
     try {
-      const currentUser = getSessionUser();
-
       const formData = new FormData();
       formData.append('file', file);
       formData.append('type', 'invoice');
       formData.append('volet', '1');
       formData.append('fileName', file.name);
       formData.append('approuveurId', approuveurId);
-      formData.append('uploadedBy', currentUser?.name || 'Comptabilité');
-      formData.append('uploadedByEmail', currentUser?.email || '');
 
-      const response = await fetch('/api/documents', {
+      const response = await apiFetch('/api/documents', {
         method: 'POST',
         body: formData,
       });
@@ -79,7 +75,7 @@ export default function ComptabilitePage() {
         }, 2500);
       } else {
         const data = await response.json();
-        setMessage('❌ Erreur: ' + (data.details || data.error || 'Erreur lors de l\'upload'));
+        setMessage('❌ Erreur: ' + (data.error || 'Erreur lors de l\'upload'));
       }
     } catch (error) {
       setMessage('❌ Erreur: ' + (error instanceof Error ? error.message : 'Unknown error'));

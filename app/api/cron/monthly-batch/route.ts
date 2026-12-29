@@ -17,13 +17,10 @@ const COMPTA_EMAIL = process.env.COMPTA_EMAIL || 'payables@conteneursexperts.com
  */
 export async function GET(request: NextRequest) {
   try {
-    // Vérification du secret cron (si configuré)
+    // Vérification du secret cron (obligatoire)
     const cronSecret = process.env.CRON_SECRET;
-    if (cronSecret) {
-      const authHeader = request.headers.get('authorization');
-      if (authHeader !== `Bearer ${cronSecret}`) {
-        return NextResponse.json({ error: 'Non autorisé' }, { status: 401 });
-      }
+    if (!cronSecret || request.headers.get('authorization') !== `Bearer ${cronSecret}`) {
+      return NextResponse.json({ error: 'Non autorisé' }, { status: 401 });
     }
 
     // Période = mois précédent complet (heure de Montréal approximée en UTC)

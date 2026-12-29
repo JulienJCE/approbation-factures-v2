@@ -39,7 +39,7 @@ export const STAMP_COLORS = {
 export const VALIDATION_MESSAGES = {
   EMAIL_INVALID: 'Veuillez entrer une adresse email valide',
   REQUIRED_FIELD: 'Ce champ est requis',
-  VISA_CODE_INVALID: 'Code d\'accès invalide (format: XX-2026)',
+  VISA_CODE_INVALID: 'Code d\'accès invalide (format: XX-XXXXXXXX)',
 } as const;
 
 export const SUCCESS_MESSAGES = {

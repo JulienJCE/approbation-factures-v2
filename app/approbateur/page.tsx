@@ -5,7 +5,7 @@ export const dynamic = 'force-dynamic';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { getSessionUser } from '@/lib/session';
+import { getSessionUser, apiFetch } from '@/lib/session';
 
 interface DocumentItem {
   id: string;
@@ -24,9 +24,9 @@ export default function ApprobateurPage() {
 
   const loadDocuments = () => {
     setLoading(true);
-    fetch('/api/documents?status=pending')
+    apiFetch('/api/documents?status=pending')
       .then(r => r.json())
-      .then(setDocuments)
+      .then((docs) => setDocuments(Array.isArray(docs) ? docs.filter((d: any) => d.canApprove) : []))
       .catch(err => console.error('Erreur chargement documents:', err))
       .finally(() => setLoading(false));
   };
@@ -48,10 +48,10 @@ export default function ApprobateurPage() {
 
     setActionMessage('');
     try {
-      const response = await fetch(`/api/documents/${id}/approve`, {
+      const response = await apiFetch(`/api/documents/${id}/approve`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status, approverName: user?.name || 'Approbateur' }),
+        body: JSON.stringify({ status }),
       });
 
       const data = await response.json();
@@ -64,7 +64,8 @@ export default function ApprobateurPage() {
         setActionMessage(msg);
         loadDocuments();
       } else {
-        setActionMessage('❌ Erreur: ' + (data.details || data.error || 'Erreur lors du traitement'));
+        setActionMessage('❌ Erreur: ' + (data.error || 'Erreur lors du traitement'));
+        if (response.status === 409) loadDocuments();
       }
     } catch (error) {
       setActionMessage('❌ Erreur: ' + (error instanceof Error ? error.message : 'Unknown'));

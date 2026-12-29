@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import postgres from 'postgres';
 import { 
   Personne, 
@@ -6,7 +7,7 @@ import {
   JournalCourriel 
 } from './types';
 
-const db = postgres(process.env.DATABASE_URL!);
+export const db = postgres(process.env.DATABASE_URL!);
 
 const personnes: Personne[] = [
   { id: '1', nom: 'Julien Jacques', email: 'julien.j@conteneursexperts.com', role: 'approuveur' },
@@ -23,23 +24,25 @@ const personnes: Personne[] = [
   { id: '12', nom: 'Stéphane Laprise', email: 'stephane.l@conteneursexperts.com', role: 'employe_visa' },
 ];
 
-// Codes d'accès Visa : employé → approbateur.
+// Routage Visa par initiales : employé → approbateur.
+// Les codes d'accès eux-mêmes sont SECRETS : ils vivent dans la variable
+// d'environnement VISA_CODES (ex. « PS-XXXXXXXX,EK-XXXXXXXX »), jamais ici.
 // autoApprove = true réservé aux autorités ultimes (propriétaire, DG).
 // Note : certains approbateurs (Julien, Karine, Franco) sont aussi
 // détenteurs d'une carte Visa — ils ont donc leur propre code employé.
-const routageVisa = {
+const routageVisa: Record<string, { employeId: string; approuveurId: string; autoApprove: boolean }> = {
   // Auto-approuvés (aucun supérieur hiérarchique)
-  'PS-2026': { employeId: '3', approuveurId: '3', autoApprove: true },   // Pierjean Savard (propriétaire)
-  'EK-2026': { employeId: '2', approuveurId: '2', autoApprove: true },   // Emre Keskin (directeur général)
+  PS: { employeId: '3', approuveurId: '3', autoApprove: true },   // Pierjean Savard (propriétaire)
+  EK: { employeId: '2', approuveurId: '2', autoApprove: true },   // Emre Keskin (directeur général)
   // Approbation requise
-  'JJ-2026': { employeId: '1', approuveurId: '2', autoApprove: false },  // Julien Jacques → Emre Keskin
-  'KF-2026': { employeId: '6', approuveurId: '2', autoApprove: false },  // Karine Fournelle → Emre Keskin
-  'FD-2026': { employeId: '7', approuveurId: '2', autoApprove: false },  // Franco De Ciccio → Emre Keskin
-  'SL-2026': { employeId: '12', approuveurId: '2', autoApprove: false }, // Stéphane Laprise → Emre Keskin
-  'YT-2026': { employeId: '8', approuveurId: '7', autoApprove: false },  // Yanick Tremblay → Franco De Ciccio
-  'AC-2026': { employeId: '11', approuveurId: '7', autoApprove: false }, // Alain Charbonneau → Franco De Ciccio
-  'MC-2026': { employeId: '9', approuveurId: '5', autoApprove: false },  // Marco Chapadeau → Michel Villeneuve
-  'EC-2026': { employeId: '10', approuveurId: '4', autoApprove: false }, // Eric Cloutier → Patrick Parent
+  JJ: { employeId: '1', approuveurId: '2', autoApprove: false },  // Julien Jacques → Emre Keskin
+  KF: { employeId: '6', approuveurId: '2', autoApprove: false },  // Karine Fournelle → Emre Keskin
+  FD: { employeId: '7', approuveurId: '2', autoApprove: false },  // Franco De Ciccio → Emre Keskin
+  SL: { employeId: '12', approuveurId: '2', autoApprove: false }, // Stéphane Laprise → Emre Keskin
+  YT: { employeId: '8', approuveurId: '7', autoApprove: false },  // Yanick Tremblay → Franco De Ciccio
+  AC: { employeId: '11', approuveurId: '7', autoApprove: false }, // Alain Charbonneau → Franco De Ciccio
+  MC: { employeId: '9', approuveurId: '5', autoApprove: false },  // Marco Chapadeau → Michel Villeneuve
+  EC: { employeId: '10', approuveurId: '4', autoApprove: false }, // Eric Cloutier → Patrick Parent
 };
 
 function rowToDocument(row: any): Document {
@@ -83,19 +86,18 @@ export async function getPersonneById(id: string): Promise<Personne | null> {
 }
 
 export async function getPersonneByEmail(email: string): Promise<Personne | null> {
-  return personnes.find(p => p.email === email) || null;
+  return personnes.find(p => p.email === email.trim().toLowerCase()) || null;
 }
 
-export async function createDocument(data: { type: 'invoice' | 'visa'; fileName: string; approuveurId: string; volet: 1 | 2; visaCode?: string; pdfUrl?: string; submittedByName?: string; submittedByEmail?: string; amount?: number; amountTps?: number; amountTvq?: number; category?: string; categoryOtherDescription?: string; expenseExplanation?: string; cardType?: 'company' | 'personal' }): Promise<Document> {
+export async function createDocument(data: { type: 'invoice' | 'visa'; fileName: string; approuveurId: string; volet: 1 | 2; visaCode?: string; autoApprove?: boolean; pdfUrl?: string; submittedByName?: string; submittedByEmail?: string; amount?: number; amountTps?: number; amountTvq?: number; category?: string; categoryOtherDescription?: string; expenseExplanation?: string; cardType?: 'company' | 'personal' }): Promise<Document> {
   const now = new Date();
-  const visaRouting = data.visaCode ? routageVisa[data.visaCode as keyof typeof routageVisa] : null;
   const stampsApplied: string[] = [];
   let status: DocumentStatus = 'pending';
   let approvedAt: Date | undefined;
 
   if (data.type === 'visa') {
     stampsApplied.push('visa');
-    if (visaRouting?.autoApprove) {
+    if (data.autoApprove) {
       status = 'approved';
       approvedAt = now;
       stampsApplied.push('approved');
@@ -107,7 +109,10 @@ export async function createDocument(data: { type: 'invoice' | 'visa'; fileName:
   return rowToDocument(result[0]);
 }
 
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
 export async function getDocumentById(id: string): Promise<Document | null> {
+  if (!UUID.test(id)) return null;
   const result = await db`SELECT * FROM documents WHERE id = ${id}`;
   if (!result.length) return null;
   return rowToDocument(result[0]);
@@ -134,11 +139,18 @@ export async function getDocuments(filters?: { volet?: number; status?: string }
   }
 }
 
-export async function updateDocumentStatus(id: string, status: DocumentStatus, approvedAt?: Date): Promise<Document | null> {
+/**
+ * Tranche un document EN ATTENTE. La condition est dans le SQL : deux clics
+ * simultanés ne peuvent pas produire deux décisions (ni deux courriels).
+ */
+export async function decideDocument(id: string, approuveurId: string, status: 'approved' | 'rejected'): Promise<Document | null> {
   const now = new Date();
-  const result = await db`UPDATE documents SET status = ${status}, updated_at = ${now}, approved_at = ${approvedAt || null} WHERE id = ${id} RETURNING *`;
-  if (!result.length) return null;
-  return rowToDocument(result[0]);
+  const result = await db`
+    UPDATE documents
+    SET status = ${status}, updated_at = ${now}, approved_at = ${status === 'approved' ? now : null}
+    WHERE id = ${id} AND status = 'pending' AND approuveur_id = ${approuveurId}
+    RETURNING *`;
+  return result.length ? rowToDocument(result[0]) : null;
 }
 
 export async function saveStampedPdfUrl(id: string, pdfUrlStamped: string): Promise<void> {
@@ -203,14 +215,20 @@ export async function markExpensesBatchSent(ids: string[]): Promise<number> {
   return result.length;
 }
 
+/**
+ * Vérifie un code d'accès Visa et retourne le routage de l'employé.
+ * Sans VISA_CODES, aucun code n'est accepté.
+ */
 export function getVisaRouting(code: string) {
-  return routageVisa[code as keyof typeof routageVisa] || null;
-}
-
-export function isValidVisaCode(code: string) {
-  return code in routageVisa;
-}
-
-export function isAutoApproveVisa(code: string) {
-  return routageVisa[code as keyof typeof routageVisa]?.autoApprove ?? false;
+  const digest = (v: string) => crypto.createHash('sha256').update(v).digest();
+  const submitted = digest(code.trim().toUpperCase());
+  const match = (process.env.VISA_CODES || '')
+    .split(/[\s,]+/)
+    .map((c) => c.toUpperCase())
+    .filter((c) => /^[A-Z]{2}-[A-Z0-9]{8,}$/.test(c))
+    .find((c) => crypto.timingSafeEqual(digest(c), submitted));
+  if (!match) return null;
+  const initials = match.slice(0, 2);
+  const routing = routageVisa[initials];
+  return routing ? { initials, ...routing } : null;
 }

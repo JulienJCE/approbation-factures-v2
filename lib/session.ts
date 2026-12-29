@@ -6,8 +6,8 @@
  * ouverture. « Rester connecté » conserve donc l'utilisateur 30 jours dans
  * localStorage. Sans cette option, le comportement d'origine est inchangé.
  *
- * Rappel : ceci n'est PAS une protection. Les routes /api/* ne vérifient
- * pas l'identité de l'appelant.
+ * Ces données servent seulement à l'AFFICHAGE (nom, menus). La protection est
+ * le cookie signé vérifié par le serveur (lib/auth.ts).
  */
 const KEY = 'user';
 const REMEMBER_KEY = 'appro.user';
@@ -61,6 +61,27 @@ export function clearSessionUser() {
   } catch {
     // rien à effacer
   }
+}
+
+/**
+ * fetch pour les routes protégées. Session expirée ou mot de passe à changer :
+ * redirige, et la promesse ne se résout jamais (la page est en train de partir).
+ */
+export async function apiFetch(url: string, init?: RequestInit): Promise<Response> {
+  const response = await fetch(url, init);
+  if (response.status === 401) {
+    clearSessionUser();
+    window.location.replace('/login');
+    return new Promise(() => {});
+  }
+  if (response.status === 403) {
+    const body = await response.clone().json().catch(() => null);
+    if (body?.code === 'password_change_required') {
+      window.location.replace('/change-password');
+      return new Promise(() => {});
+    }
+  }
+  return response;
 }
 
 /** Vrai si APPRO est ouverte depuis son icône (et non dans un onglet). */

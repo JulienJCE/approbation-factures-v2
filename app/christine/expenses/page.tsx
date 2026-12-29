@@ -5,7 +5,7 @@ export const dynamic = 'force-dynamic';
 import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { getSessionUser } from '@/lib/session';
+import { getSessionUser, apiFetch } from '@/lib/session';
 
 interface ExpenseDoc {
   id: string;
@@ -53,7 +53,7 @@ export default function ChristineExpenses() {
     }
     setUser(sessionUser);
 
-    fetch('/api/documents?volet=2')
+    apiFetch('/api/documents?volet=2')
       .then((r) => r.json())
       .then((data) => setDocs(Array.isArray(data) ? data : []))
       .catch((err) => console.error('Erreur chargement dépenses:', err))

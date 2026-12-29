@@ -1,32 +1,37 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { authenticateUser } from '@/lib/auth';
+import { login } from '@/lib/auth';
+import { clearFailures, clientIp, isBlocked, recordFailure } from '@/lib/rate-limit';
 
 export async function POST(request: NextRequest) {
   try {
-    const { email, password } = await request.json();
-
-    if (!email || !password) {
-      return NextResponse.json(
-        { error: 'Email et mot de passe requis' },
-        { status: 400 }
-      );
+    const { email, password, remember } = await request.json();
+    if (typeof email !== 'string' || typeof password !== 'string' || !email || !password || password.length > 200) {
+      return NextResponse.json({ error: 'Email et mot de passe requis' }, { status: 400 });
     }
 
-    const user = await authenticateUser(email, password);
+    const key = `login:${clientIp(request)}:${email.trim().toLowerCase()}`;
+    if (isBlocked(key)) {
+      return NextResponse.json({ error: 'Trop d’essais. Réessayez dans 15 minutes.' }, { status: 429 });
+    }
 
-    if (!user) {
+    const result = await login(email, password, remember === true);
+    if (!result.ok) {
+      recordFailure(key);
       return NextResponse.json(
-        { error: 'Email ou mot de passe incorrect' },
+        {
+          error:
+            result.reason === 'reset_required'
+              ? 'Ce mot de passe temporaire n’est plus valide. Utilisez « Mot de passe oublié? » pour en recevoir un nouveau.'
+              : 'Email ou mot de passe incorrect',
+        },
         { status: 401 }
       );
     }
 
-    return NextResponse.json(user, { status: 200 });
+    clearFailures(key);
+    return NextResponse.json(result.user);
   } catch (error) {
     console.error('Login error:', error);
-    return NextResponse.json(
-      { error: 'Erreur serveur' },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: 'Service de connexion indisponible' }, { status: 503 });
   }
 }

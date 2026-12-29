@@ -174,7 +174,7 @@ export default function Volet2Employe() {
         }
         resetForm();
       } else {
-        setMessage('❌ Erreur: ' + (data.error || data.details || 'Erreur lors de la soumission'));
+        setMessage('❌ Erreur: ' + (data.error || 'Erreur lors de la soumission'));
       }
     } catch (error) {
       setMessage('❌ Erreur: ' + (error instanceof Error ? error.message : 'Erreur inconnue'));
@@ -199,7 +199,7 @@ export default function Volet2Employe() {
             type="text"
             value={visaCode}
             onChange={(e) => setVisaCode(e.target.value)}
-            placeholder="XX-2026"
+            placeholder="XX-XXXXXXXX"
             disabled={submitting}
             autoCapitalize="characters"
             autoCorrect="off"

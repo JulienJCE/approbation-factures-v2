@@ -1,64 +1,45 @@
 import { NextRequest, NextResponse } from 'next/server';
-import postgres from 'postgres';
-import crypto from 'crypto';
+import { db } from '@/lib/db';
 import { sendResetEmail } from '@/lib/email';
+import { generateTempPassword, hashPassword } from '@/lib/passwords';
 
-function hashPassword(password: string): string {
-  return crypto.createHash('sha256').update(password).digest('hex');
-}
-
-function generateTempPassword(): string {
-  const adjectives = ['Bleu', 'Rouge', 'Vert', 'Noir', 'Blanc', 'Jaune', 'Or', 'Argent'];
-  const animals = ['Loup', 'Aigle', 'Ours', 'Renard', 'Faucon', 'Lion', 'Tigre', 'Hibou'];
-  const adj = adjectives[Math.floor(Math.random() * adjectives.length)];
-  const ani = animals[Math.floor(Math.random() * animals.length)];
-  const num = Math.floor(Math.random() * 90 + 10);
-  return `${adj}${ani}${num}!`;
-}
+// Même réponse dans tous les cas : ne révèle pas quels comptes existent
+const reply = () =>
+  NextResponse.json({ success: true, message: 'Si cet email existe, un mot de passe temporaire a été envoyé.' });
 
 export async function POST(request: NextRequest) {
-  const db = postgres(process.env.DATABASE_URL!, { max: 1, prepare: false });
-
   try {
     const { email } = await request.json();
-
-    if (!email) {
-      await db.end();
+    if (typeof email !== 'string' || !email) {
       return NextResponse.json({ error: 'Email requis' }, { status: 400 });
     }
 
-    // Vérifier que l'utilisateur existe
-    const user = await db`SELECT name, email FROM users WHERE email = ${email}`;
-
-    if (user.length === 0) {
-      await db.end();
-      // Pour la sécurité, ne pas révéler si l'email existe ou non
-      return NextResponse.json({ success: true, message: 'Si cet email existe, un mot de passe temporaire a été envoyé.' });
-    }
-
-    // Générer un nouveau mot de passe temporaire
-    const tempPassword = generateTempPassword();
-    const hash = hashPassword(tempPassword);
-
-    await db`
-      UPDATE users
-      SET password_hash = ${hash}, must_change_password = true, updated_at = NOW()
-      WHERE email = ${email}
+    // Un envoi au plus par 2 minutes : évite d'inonder la boîte d'un collègue
+    const rows = await db`
+      SELECT id, name, email FROM users
+      WHERE LOWER(email) = ${email.trim().toLowerCase()}
+        AND NOT (must_change_password AND password_hash LIKE 'scrypt$%'
+                 AND updated_at > NOW() - INTERVAL '2 minutes')
     `;
+    if (!rows.length) return reply();
 
-    await db.end();
+    const user = rows[0];
+    const tempPassword = generateTempPassword();
+    const passwordHash = await hashPassword(tempPassword);
 
-    // Envoyer l'email avec le nouveau mot de passe temporaire
-    const emailResult = await sendResetEmail(email, user[0].name, tempPassword);
-
-    return NextResponse.json({
-      success: true,
-      message: 'Si cet email existe, un mot de passe temporaire a été envoyé.',
-      emailSent: emailResult.ok,
-    });
+    // Envoyer AVANT d'enregistrer : si le courriel échoue, l'ancien accès reste bon
+    const sent = await sendResetEmail(user.email, user.name, tempPassword);
+    if (!sent.ok) {
+      console.error('Reset email not sent:', sent.error);
+      return reply();
+    }
+    await db`
+      UPDATE users SET password_hash = ${passwordHash}, must_change_password = true, updated_at = NOW()
+      WHERE id = ${user.id}
+    `;
+    return reply();
   } catch (error) {
-    await db.end();
     console.error('Reset password error:', error);
-    return NextResponse.json({ error: String(error) }, { status: 500 });
+    return NextResponse.json({ error: 'Erreur serveur' }, { status: 500 });
   }
 }

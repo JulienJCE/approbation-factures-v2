@@ -4,7 +4,7 @@ export const dynamic = 'force-dynamic';
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { getSessionUser, saveSessionUser, isRemembered } from '@/lib/session';
+import { getSessionUser, saveSessionUser, isRemembered, apiFetch } from '@/lib/session';
 import Link from 'next/link';
 
 export default function ChangePasswordPage() {
@@ -43,11 +43,10 @@ export default function ChangePasswordPage() {
 
     setLoading(true);
     try {
-      const response = await fetch('/api/auth/change-password', {
+      const response = await apiFetch('/api/auth/change-password', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          email: user.email,
           oldPassword,
           newPassword,
         }),

@@ -5,7 +5,7 @@ export const dynamic = 'force-dynamic';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { getSessionUser } from '@/lib/session';
+import { getSessionUser, apiFetch } from '@/lib/session';
 
 interface Notification {
   id: string;
@@ -31,7 +31,7 @@ export default function NotificationsPage() {
     }
     setUser(sessionUser);
 
-    fetch('/api/notifications')
+    apiFetch('/api/notifications')
       .then(r => r.json())
       .then((data) => {
         if (Array.isArray(data)) {
