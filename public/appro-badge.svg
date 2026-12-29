@@ -1,19 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 200" width="420" height="200" role="img" aria-label="APPRO">
-  <defs>
-    <style>
-      .ink   { fill: #C5504F; }
-      .inkb  { stroke: #C5504F; fill: none; }
-      .word  { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; font-weight: 800; letter-spacing: 6px; }
-      .sub   { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; font-weight: 600; letter-spacing: 3.2px; }
-    </style>
-  </defs>
-
-  <g opacity="0.94">
-    <!-- Double filet : les vrais tampons de caoutchouc ont deux cadres -->
-    <rect class="inkb" x="42" y="42" width="336" height="116" rx="9" stroke-width="6"/>
-    <rect class="inkb" x="54" y="54" width="312" height="92"  rx="4" stroke-width="1.75" opacity="0.65"/>
-
-    <text class="word ink" x="210" y="112" font-size="52" text-anchor="middle">APPRO</text>
-    <text class="sub  ink" x="210" y="136" font-size="11" text-anchor="middle" opacity="0.8">CONTENEURS EXPERTS</text>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 230 160" width="230" height="160" role="img" aria-label="APPRO">
+  <g transform="translate(67 4)"><rect width="96" height="96" rx="22" fill="#262626"/><path d="M18 14H60V76l-5.25-5-5.25 5-5.25-5-5.25 5-5.25-5-5.25 5-5.25-5-5.25 5Z" fill="#FFFFFF"/><path d="M27 27h24M27 38h15M27 49h9" stroke="#262626" stroke-width="5" stroke-linecap="round"/><g fill="#FF6A1F" stroke="#262626" stroke-width="8" stroke-linejoin="round" paint-order="stroke"><path d="M62 34a10 10 0 0 1 6 18l2 9h11v18H43V61h11l2-9a10 10 0 0 1 6-18Z"/></g><path d="M43 71h38" stroke="#262626" stroke-width="3.5"/></g>
+  <text x="117" y="146" text-anchor="middle" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="34" font-weight="800" letter-spacing="4" fill="#262626">APPRO</text>
 </svg>

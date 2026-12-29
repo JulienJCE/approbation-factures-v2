@@ -1,17 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 92" width="300" height="92" role="img" aria-label="APPRO — Approbation des factures et dépenses">
-  <defs>
-    <style>
-      .h-word { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; font-weight: 800; letter-spacing: 5px; fill: #C5504F; }
-      .h-tag  { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; font-weight: 500; letter-spacing: 0.5px; fill: #5B6570; }
-    </style>
-  </defs>
-
-  <!-- Cadre du tampon, droit, centré horizontalement sur 300 -->
-  <g opacity="0.95">
-    <rect x="66" y="6" width="168" height="46" rx="6" fill="none" stroke="#C5504F" stroke-width="4"/>
-    <rect x="74" y="14" width="152" height="30" rx="2" fill="none" stroke="#C5504F" stroke-width="1.2" opacity="0.6"/>
-    <text class="h-word" x="152" y="38" font-size="27" text-anchor="middle">APPRO</text>
-  </g>
-
-  <text class="h-tag" x="150" y="76" font-size="12.5" text-anchor="middle">Approbation des factures et dépenses</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 372 96" width="372" height="96" role="img" aria-label="APPRO — Approbation des factures et dépenses">
+  <rect width="96" height="96" rx="22" fill="#262626"/><path d="M18 14H60V76l-5.25-5-5.25 5-5.25-5-5.25 5-5.25-5-5.25 5-5.25-5-5.25 5Z" fill="#FFFFFF"/><path d="M27 27h24M27 38h15M27 49h9" stroke="#262626" stroke-width="5" stroke-linecap="round"/><g fill="#FF6A1F" stroke="#262626" stroke-width="8" stroke-linejoin="round" paint-order="stroke"><path d="M62 34a10 10 0 0 1 6 18l2 9h11v18H43V61h11l2-9a10 10 0 0 1 6-18Z"/></g><path d="M43 71h38" stroke="#262626" stroke-width="3.5"/>
+  <text x="112" y="50" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="38" font-weight="800" letter-spacing="3" fill="#262626">APPRO</text>
+  <text x="113" y="74" font-family="'Helvetica Neue', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="500" textLength="244" lengthAdjust="spacingAndGlyphs" fill="#5F6060">Approbation des factures et dépenses</text>
 </svg>
